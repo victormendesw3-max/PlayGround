@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Escola da Bagunça</title>
+<style>
+:root{--ink:#16313b;--cream:#fff8e9;--orange:#ff8b38;--teal:#16a99b;--blue:#2875ae}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#d6e8ed;font-family:Inter,ui-rounded,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;outline:none}
+.hud{position:fixed;inset:0;pointer-events:none;padding:clamp(12px,2.1vw,28px);display:flex;flex-direction:column;justify-content:space-between}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.brand,.scorecard,.objective,.actionpanel,.hint,.state-pill{background:rgba(255,248,233,.94);border:2px solid rgba(22,49,59,.1);box-shadow:0 6px 20px #16313b1b;border-radius:18px;backdrop-filter:blur(8px)}
+.brand{padding:10px 15px;display:flex;align-items:center;gap:10px}.brand-icon{width:37px;height:37px;border-radius:12px;background:#ffca53;display:grid;place-items:center;font-size:21px}.brand b{font-size:clamp(14px,2vw,18px);letter-spacing:-.4px}.brand small{display:block;font-size:10px;letter-spacing:1.6px;color:#729098;font-weight:800;margin-top:1px}
+.topright{display:flex;gap:9px;align-items:flex-start}.scorecard{padding:9px 14px;min-width:97px}.scorecard small{display:block;color:#729098;font-size:10px;font-weight:900;letter-spacing:1px}.scorecard strong{font-size:23px;line-height:1.2}.scorecard .star{color:#f6a623}.state-pill{padding:10px 14px;display:flex;gap:8px;align-items:center;font-size:12px;font-weight:850}.dot{width:10px;height:10px;border-radius:50%;background:#32bb81;box-shadow:0 0 0 4px #32bb8123}.state-pill.alert .dot{background:#ff645d;box-shadow:0 0 0 4px #ff645d28}
+.bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:14px}.objective{padding:11px 15px;max-width:320px}.objective .label{font-size:10px;color:#78939a;font-weight:900;letter-spacing:1.3px}.objective .goal{margin-top:3px;font-weight:900;font-size:14px}.progress{height:7px;background:#e6e9dc;border-radius:9px;margin-top:8px;overflow:hidden}.progress span{display:block;height:100%;width:0;background:linear-gradient(90deg,#19b99c,#67cc80);border-radius:9px;transition:width .3s}
+.actionpanel{pointer-events:auto;padding:8px;display:flex;gap:6px;max-width:min(630px,70vw);overflow:auto}.action{border:0;background:#f3ecdb;color:var(--ink);border-radius:12px;padding:8px 11px;min-width:76px;font:inherit;cursor:pointer;transition:.15s;white-space:nowrap}.action:hover,.action.selected{background:#ffcf5a;transform:translateY(-2px)}.action .ico{font-size:18px;display:block;margin-bottom:2px}.action small{font-size:10px;font-weight:850}.action[disabled]{opacity:.45}
+.hint{padding:10px 13px;font-size:11px;font-weight:750;color:#526b70;max-width:240px;text-align:right}.hint kbd{background:#e8e5d7;border-radius:5px;padding:2px 5px;font:inherit}
+#toast{position:fixed;left:50%;top:20%;transform:translate(-50%,-10px);opacity:0;transition:.22s;background:#173940;color:#fff8e9;border-radius:30px;padding:12px 20px;font-weight:900;font-size:14px;box-shadow:0 8px 30px #102e3740;pointer-events:none;z-index:5;text-align:center;max-width:90vw}#toast.show{opacity:1;transform:translate(-50%,0)}
+#startscreen{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(90deg,#193a3c88,#18383c33 72%,#193a3c44);z-index:4;transition:opacity .4s,visibility .4s}#startscreen.hidden{opacity:0;visibility:hidden;pointer-events:none}.intro{width:min(440px,calc(100vw - 32px));padding:clamp(22px,5vw,36px);border-radius:25px;background:#fff8e9;box-shadow:0 25px 80px #173a3e55;pointer-events:auto}.eyebrow{font-size:11px;font-weight:950;letter-spacing:2px;color:#e47939}.intro h1{font-size:clamp(30px,7vw,46px);line-height:.98;letter-spacing:-2px;margin:9px 0 12px}.intro p{font-size:14px;line-height:1.55;color:#5d7375;margin:0 0 15px}.minirow{display:flex;gap:7px;flex-wrap:wrap;margin:15px 0 21px}.minirow span{background:#e9f2e7;border-radius:20px;padding:7px 10px;font-size:11px;font-weight:850}.playbtn{width:100%;border:0;border-radius:14px;background:#fa873f;color:white;font:inherit;font-weight:950;font-size:16px;padding:15px;box-shadow:0 5px 0 #cf6332;cursor:pointer}.playbtn:active{transform:translateY(3px);box-shadow:0 2px 0 #cf6332}
+#mobile{display:none;position:fixed;bottom:18px;left:16px;right:16px;justify-content:space-between;align-items:flex-end;pointer-events:none}#stick{width:112px;height:112px;border-radius:50%;background:#fff8e988;border:2px solid #fff9;pointer-events:auto;position:relative;touch-action:none}#knob{position:absolute;width:44px;height:44px;border-radius:50%;background:#ffbd45;box-shadow:0 3px 8px #173a3e55;left:32px;top:32px}#mobilebuttons{display:flex;gap:9px;pointer-events:auto}#mobilebuttons button{border:2px solid #fff9;border-radius:50%;width:58px;height:58px;background:#fff8e9e8;color:#173940;font-size:21px;font-weight:900;box-shadow:0 4px 12px #16313b25;touch-action:manipulation}#mobilebuttons button:last-child{background:#ffbd45}
+.modal{position:fixed;inset:0;display:none;place-items:center;background:#183b3faa;z-index:6}.modal.open{display:grid}.modal-card{background:var(--cream);padding:30px;border-radius:24px;text-align:center;width:min(380px,calc(100vw - 32px));box-shadow:0 20px 70px #122c3855}.modal-card .big{font-size:42px}.modal-card h2{margin:8px;font-size:27px}.modal-card p{color:#668084}.modal-card button{border:0;border-radius:12px;background:var(--orange);color:white;padding:13px 20px;font:inherit;font-weight:900;cursor:pointer}
+@media(max-width:700px){.hud{padding:12px}.brand{padding:7px 10px}.brand-icon{width:31px;height:31px}.scorecard{padding:7px 10px;min-width:77px}.scorecard strong{font-size:19px}.state-pill{padding:8px 10px;font-size:11px}.bottom{align-items:flex-end}.actionpanel{position:absolute;left:50%;transform:translateX(-50%);bottom:138px;max-width:95vw}.action{min-width:70px;padding:7px 9px}.objective{padding:9px 11px;max-width:190px}.objective .goal{font-size:12px}.hint{display:none}#mobile{display:flex}.topright{gap:6px}}
+@media(max-width:390px){.state-pill{display:none}.brand small{font-size:8px}.objective{max-width:170px}.actionpanel{bottom:134px}.action{min-width:66px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div class="hud">
+  <div class="topbar">
+    <div class="brand"><div class="brand-icon">🎒</div><div><b>Escola da Bagunça</b><small>MISSÃO: RECREIO!</small></div></div>
+    <div class="topright"><div class="state-pill" id="teacherState"><span class="dot"></span><span id="teacherLabel">Prof. tranquilo</span></div><div class="scorecard"><small>PONTOS <span class="star">★</span></small><strong id="score">000</strong></div><div class="scorecard"><small>COMBO</small><strong id="combo">x1</strong></div></div>
+  </div>
+  <div class="bottom">
+    <div class="objective"><div class="label">OBJETIVO DA AULA</div><div class="goal" id="goalText">Faça 6 brincadeiras sem ser pego</div><div class="progress"><span id="progress"></span></div></div>
+    <div class="actionpanel" id="actionpanel"></div>
+    <div class="hint">Mover <kbd>WASD</kbd> · Esconder <kbd>Espaço</kbd> · Brincar <kbd>E</kbd> · Trocar <kbd>Q</kbd></div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="startscreen"><div class="intro"><div class="eyebrow">AVENTURA DE SALA DE AULA</div><h1>Escola da<br>Bagunça! <span style="color:#ff9947">✦</span></h1><p>Apronte brincadeiras leves, ajude a turma a rir e complete a missão sem chamar a atenção da professora!</p><div class="minirow"><span>🕹️ WASD / joystick</span><span>🙈 Espaço para se esconder</span><span>✨ E para brincar</span></div><button class="playbtn" id="play">ENTRAR NA SALA →</button></div></div>
+<div class="modal" id="result"><div class="modal-card"><div class="big" id="resultIcon">🎉</div><h2 id="resultTitle">Missão cumprida!</h2><p id="resultText"></p><button id="again">Jogar de novo</button></div></div>
+<div id="mobile"><div id="stick"><div id="knob"></div></div><div id="mobilebuttons"><button id="hideBtn" aria-label="Esconder">🙈</button><button id="playBtn" aria-label="Brincar">✨</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const host=document.getElementById('game');
+if(!window.THREE){host.innerHTML='<div style="padding:30px;color:#173940">Não foi possível carregar Three.js. Verifique sua conexão e atualize a página.</div>';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xc9e1df);scene.fog=new THREE.Fog(0xc9e1df,19,37);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,100);camera.position.set(0,12.8,17.5);camera.lookAt(0,0,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xfff4d9,0x62858d,1.35));const sun=new THREE.DirectionalLight(0xffedc4,2.15);sun.position.set(-5,12,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-13;sun.shadow.camera.right=13;sun.shadow.camera.top=13;sun.shadow.camera.bottom=-13;scene.add(sun);
+const mat=(color,roughness=.82)=>new THREE.MeshToonMaterial({color,roughness});
+const M={floor:mat(0xe9d9b3),wall:mat(0xe8cda4),blue:mat(0x71b9c3),navy:mat(0x325d77),wood:mat(0xb87545),wood2:mat(0xe4aa67),metal:mat(0x5a7880),red:mat(0xe85c48),yellow:mat(0xffce55),green:mat(0x51a98a),skin:mat(0xf1ba8e),hair:mat(0x43332e),dark:mat(0x283b48),white:mat(0xfff5dc),pants:mat(0x4f748b),shoe:mat(0x344653),board:mat(0x315e5c),paper:mat(0xfff6d8)};
+function box(parent,x,y,z,w,h,d,material,rx=0,ry=0,rz=0){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function sphere(parent,x,y,z,sx,sy,sz,material){const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),material);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+function cyl(parent,x,y,z,r1,r2,h,material,segments=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+// Bright, compact classroom with a clear front and walkable aisles.
+box(scene,0,-.18,0,17,.35,17,M.floor);for(let i=-8;i<=8;i+=1)box(scene,i,-.002,0,.025,.01,16,mat(i%2?0xd4c59f:0xf0e3c4));
+box(scene,0,2.15,-8.55,17,4.5,.3,M.wall);box(scene,-8.55,2.15,0,.3,4.5,17,M.wall);box(scene,8.55,2.15,0,.3,4.5,17,M.wall);box(scene,0,4.35,0,17,.25,17,mat(0xf5e8cd));
+// Back wall color bands and sunny windows.
+box(scene,0,.25,-8.34,17,.5,.12,mat(0x74b7b6));box(scene,-5.7,2.35,-8.34,3.3,1.7,.12,mat(0xa6d7dc));box(scene,-5.7,2.35,-8.23,.08,1.8,.1,M.white);box(scene,-5.7,2.35,-8.22,3.35,.08,.1,M.white);box(scene,-5.7,2.35,-8.21,.08,1.8,.1,M.white);
+box(scene,1.55,2.5,-8.28,5.1,2.15,.18,M.board);box(scene,1.55,1.39,-8.15,5.45,.12,.35,M.wood);box(scene,1.55,2.5,-8.16,4.55,1.6,.02,mat(0x396c68));
+// Wall clock.
+cyl(scene,5.7,3.55,-8.28,.45,.45,.12,M.white,24);cyl(scene,5.7,3.55,-8.19,.36,.36,.04,mat(0xfaf0d7),24);box(scene,5.7,3.71,-8.15,.035,.28,.035,M.dark);box(scene,5.82,3.55,-8.15,.25,.035,.035,M.dark);
+// Coat pegs, cubbies, and cheerful lockers along the side.
+for(let i=0;i<5;i++){let z=-5.5+i*2.35;box(scene,-8.25,1.2,z,.24,2.05,1.75,mat(i%2?0x66a9a7:0x508994));box(scene,-8.1,1.2,z,.12,1.87,1.57,mat(i%2?0x82c4bd:0x75b7bd));cyl(scene,-7.98,1.28,z,.035,.035,.12,M.yellow,8);}
+for(let i=0;i<6;i++){let z=-5.9+i*2.25;box(scene,8.13,1.35,z,.22,2.2,1.62,mat(i%2?0xd97250:0xef9256));box(scene,8,1.35,z,.12,2.03,1.43,mat(i%2?0xef8c5c:0xf4ad68));box(scene,7.92,1.53,z,.04,.16,.08,M.yellow);box(scene,7.92,1.53,z+.17,.04,.16,.08,M.yellow);}
+// Desk assemblies.
+const deskPositions=[];for(let row=0;row<3;row++)for(let col=0;col<3;col++){const x=(col-1)*3.05,z=3.1-row*3.1;deskPositions.push({x,z,row,col});let g=new THREE.Group();g.position.set(x,0,z);scene.add(g);box(g,0,.92,0,1.95,.16,1.22,M.wood2);box(g,0,1.015,0,1.78,.045,1.06,M.wood);box(g,0,.66,0,1.18,.38,.77,M.wood);for(const dx of [-.78,.78])for(const dz of [-.42,.42])box(g,dx,.37,dz,.09,.75,.09,M.metal);box(g,0,1.08,-.42,.36,.025,.45,M.paper,0,0,.06);
+let chair=new THREE.Group();chair.position.set(x,0,z+.98);scene.add(chair);box(chair,0,.58,0,.75,.14,.72,M.navy);box(chair,0,1.05,.29,.72,.95,.12,M.navy);for(const dx of [-.28,.28])for(const dz of [-.25,.25])box(chair,dx,.28,dz,.065,.56,.065,M.metal);
+}
+// Dustbin + potted classroom plant.
+cyl(scene,7.1,.48,6.6,.42,.34,.92,mat(0x5d9c8b),16);cyl(scene,7.1,.96,6.6,.42,.42,.1,M.dark,16);for(let i=0;i<5;i++)sphere(scene,6.85+i*.12,1.5+(i%2)*.18,6.58,.22,.48,.2,mat(i%2?0x62a16e:0x75b87b));cyl(scene,-7,.42,6.65,.48,.35,.8,mat(0x629a98),16);cyl(scene,-7,.85,6.65,.43,.43,.08,M.dark,16);
+// Procedural cartoon classmates: all action reactions are silly, non-violent slapstick.
+function makeKid(name,x,z,shirt,pants,hair,role='student'){
+ const root=new THREE.Group();root.position.set(x,0,z);scene.add(root);const body=new THREE.Group();body.position.y=.75;root.add(body);const shirtMat=mat(shirt),pantsMat=mat(pants),hairMat=mat(hair);
+ sphere(body,0,.55,0,.39,.47,.27,shirtMat);cyl(body,-.2,.1,0,.1,.11,.52,shirtMat,10).rotation.z=.15;cyl(body,.2,.1,0,.1,.11,.52,shirtMat,10).rotation.z=-.15;
+ box(body,-.15,-.48,0,.18,.52,.2,pantsMat);box(body,.15,-.48,0,.18,.52,.2,pantsMat);box(body,-.15,-.77,.04,.25,.12,.38,M.shoe);box(body,.15,-.77,.04,.25,.12,.38,M.shoe);
+ sphere(body,0,1.17,0,.32,.34,.3,M.skin);sphere(body,0,1.43,-.01,.34,.17,.31,hairMat);for(let i=0;i<4;i++){let spike=sphere(body,-.23+i*.15,1.56+(i%2)*.07,0,.075,.22,.08,hairMat);spike.rotation.z=-.22+i*.13;}
+ sphere(body,-.115,1.19,.266,.035,.045,.02,M.dark);sphere(body,.115,1.19,.266,.035,.045,.02,M.dark);sphere(body,0,1.06,.29,.055,.025,.015,mat(0xb96954));
+ const shadow=new THREE.Mesh(new THREE.CircleGeometry(.56,20),new THREE.MeshBasicMaterial({color:0x25424b,transparent:true,opacity:.13}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.012;root.add(shadow);
+ root.userData={name,body,baseX:x,baseZ:z,phase:Math.random()*5,role,anim:0,shirtMat};return root;
+}
+const students=[];const palette=[[0x51a98a,0x47627b,0x49332b],[0xe38b4c,0x54708a,0x7d5238],[0x6a8cc2,0x45607a,0x302a31],[0xe2c05b,0x5c6780,0x49382f],[0xd76758,0x57735c,0x6b4436],[0x8c74ba,0x59657a,0x342b29],[0x54aeb5,0x586b83,0x9a6542],[0xe58c69,0x465b6e,0x3e3029]];
+let n=0;for(const p of deskPositions){if(p.row===0&&p.col===1)continue;const colors=palette[n%palette.length],kid=makeKid(n===4?'Caio':`Colega ${n+1}`,p.x,p.z-.06,colors[0],colors[1],colors[2]);students.push(kid);n++;}
+const teacher=makeKid('Professora',0,-6.25,0x6487bd,0x554d64,0x55463c,'teacher');teacher.scale.set(1.13,1.13,1.13);
+// Teacher vision wedge on the floor, with a matching soft alert aura.
+const coneGeo=new THREE.BufferGeometry();const conePoints=[new THREE.Vector3(0,.035,0)];for(let i=0;i<=24;i++){let a=-.8+i/24*1.6;conePoints.push(new THREE.Vector3(Math.sin(a)*7,.035,Math.cos(a)*7));}const coneIndices=[];for(let i=1;i<conePoints.length-1;i++)coneIndices.push(0,i,i+1);coneGeo.setFromPoints(conePoints);coneGeo.setIndex(coneIndices);coneGeo.computeVertexNormals();const vision=new THREE.Mesh(coneGeo,new THREE.MeshBasicMaterial({color:0xf5d35f,transparent:true,opacity:.15,side:THREE.DoubleSide,depthWrite:false}));vision.position.set(0,0,-6.25);scene.add(vision);
+const coneEdge=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(conePoints.slice(1)),new THREE.LineBasicMaterial({color:0xe9bc4e,transparent:true,opacity:.36}));coneEdge.position.set(0,0,-6.25);scene.add(coneEdge);
+// Player character.
+const player=makeKid('Você',0,6.25,0xe95242,0xbaa16d,0xc9472f,'player');player.scale.set(1.08,1.08,1.08);player.userData.facing=0;
+
+// Playable mischief loop: keep the pranks silly, kind, and classroom-safe.
+const actions=[
+ {id:'plane',icon:'🛩️',name:'Aviãozinho',pts:10,kind:'student',line:'Aviãozinho entregue!'},
+ {id:'note',icon:'💌',name:'Bilhete',pts:25,kind:'student',line:'Bilhete engraçado entregue!'},
+ {id:'books',icon:'📚',name:'Livros',pts:30,kind:'caio',line:'A pilha de livros do Caio fez “whoops”!'},
+ {id:'chair',icon:'🪑',name:'Cadeira',pts:40,kind:'student',line:'Cadeira que faz “boing”!'},
+ {id:'doodle',icon:'🖍️',name:'Rabisco',pts:20,kind:'board',line:'Um desenho divertido no quadro!'},
+ {id:'bell',icon:'🔔',name:'Campainha',pts:15,kind:'desk',line:'Trim-trim! A turma caiu na risada.'},
+ {id:'giggle',icon:'🤭',name:'Pegadinha',pts:35,kind:'student',line:'Pegadinha surpresa — risada geral!'},
+ {id:'teacher',icon:'🎯',name:'Avião p/ prof.',pts:60,kind:'teacher',line:'O avião pousou na mesa da professora!'}
+];
+let score=0,combo=0,successes=0,misses=0,selected=0,playing=false,hidden=false,performing=false,suspicion=0,toastTimer=0,clock=new THREE.Clock(),gameTime=0;
+const keys={};let joy={x:0,y:0};
+const panel=document.getElementById('actionpanel'),toast=document.getElementById('toast'),teacherState=document.getElementById('teacherState');
+actions.forEach((a,i)=>{const b=document.createElement('button');b.className='action'+(i===0?' selected':'');b.innerHTML=`<span class="ico">${a.icon}</span><small>${a.name}</small>`;b.title=`${a.name} · ${a.pts} pontos`;b.addEventListener('click',()=>{selected=i;refreshActions();});panel.appendChild(b);});
+function refreshActions(){[...panel.children].forEach((el,i)=>el.classList.toggle('selected',i===selected));document.getElementById('score').textContent=String(score).padStart(3,'0');document.getElementById('combo').textContent=`x${Math.min(combo+1,5)}`;document.getElementById('progress').style.width=`${Math.min(successes/6*100,100)}%`;document.getElementById('goalText').textContent=successes>=6?'Missão completa! Que aula divertida!':`Faça ${6-successes} ${6-successes===1?'brincadeira':'brincadeiras'} sem ser pego`;}
+function say(text,ms=1900){toast.textContent=text;toast.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('show'),ms);}
+function distance2(x,z,obj){return Math.hypot(x-obj.position.x,z-obj.position.z);}
+function nearestStudent(){let best=null,dist=Infinity;for(const s of students){const d=distance2(player.position.x,player.position.z,s);if(d<dist){best=s;dist=d;}}return {target:best,dist};}
+function nearDesk(){return deskPositions.some(p=>Math.hypot(player.position.x-p.x,player.position.z-p.z)<1.36);}
+function isOccluded(){if(hidden&&nearDesk())return true;const px=player.position.x,pz=player.position.z;return deskPositions.some(p=>{const t=((p.x)*px+(p.z+0.15)*(pz+6.25))/((px*px)+(pz+6.25)*(pz+6.25)||1);if(t<0||t>1)return false;const dx=t*px, dz=-6.1+t*(pz+6.25);return Math.hypot(px, pz+6.25)>1&&Math.hypot(dx-p.x,dz-p.z)<.88;});}
+function insideCone(){const dx=player.position.x,pz=player.position.z+6.25,d=Math.hypot(dx,pz);return pz>0&&d<7&&Math.abs(Math.atan2(dx,pz))<.8;}
+function detected(){return insideCone()&&!isOccluded();}
+function nearestAllowed(action){if(action.kind==='student'||action.kind==='caio'){const {target,dist}=nearestStudent();return {target:action.kind==='caio'&&target?.userData.name!=='Caio'?null:target,dist};}if(action.kind==='teacher')return {target:teacher,dist:distance2(player.position.x,player.position.z,teacher)};if(action.kind==='desk'){let best=null,d=Infinity;for(const p of deskPositions){let r=Math.hypot(player.position.x-p.x,player.position.z-p.z);if(r<d){best=p;d=r;}}return {target:best,dist:d};}if(action.kind==='board')return {target:null,dist:Math.hypot(player.position.x-1.5,player.position.z+7.7)};return {target:null,dist:0};}
+function bob(target,kind){const u=target.userData;if(!u)return;u.anim=kind==='books'?1:kind==='plane'?2:3;u.animUntil=gameTime+1.15;}
+function attempt(){if(!playing||performing)return;const action=actions[selected],{target,dist}=nearestAllowed(action);const range=action.kind==='teacher'?3:action.kind==='board'?2.35:action.kind==='desk'?1.9:2.05;if(dist>range||((action.kind==='student'||action.kind==='caio')&&!target)){say(action.kind==='caio'?'Encontre o Caio, o guardião dos livros!':action.kind==='board'?'Chegue perto do quadro!':action.kind==='desk'?'Chegue perto de uma carteira!':'Chegue mais perto de um colega!');return;}performing=true;const wasSeen=detected();player.userData.body.rotation.z=-.22;setTimeout(()=>{player.userData.body.rotation.z=0;performing=false;if(!playing)return;successes++;combo=Math.min(combo+1,4);const multiplier=combo+1;score+=action.pts*multiplier;refreshActions();if(target?.userData)bob(target,action.id);if(action.kind==='board'){const chalk=sphere(scene,1.5+Math.random()*1.1,2.4,-8.12,.1,.1,.025,mat([0xffdb64,0xf38f75,0xa9d9c0][Math.floor(Math.random()*3)]));chalk.castShadow=false;}
+ if(wasSeen&&!hidden){suspicion=Math.min(100,suspicion+48);say(`Ops! A professora viu! +${action.pts*multiplier} pts · combo x${multiplier}`,2100);if(suspicion>=100){caught();return;}}else{say(`${action.line} +${action.pts*multiplier} pts · combo x${multiplier}`,2100);suspicion=Math.max(0,suspicion-12);}
+ if(successes>=6)finish(true);
+ },520);
+}
+function caught(){misses++;suspicion=0;combo=0;hidden=false;player.position.set(0,6.25,0);refreshActions();say('“De volta ao seu lugar!” — combo zerado',2300);if(misses>=3){finish(false);}}
+function finish(win){playing=false;document.getElementById('resultIcon').textContent=win?'🏆':'📒';document.getElementById('resultTitle').textContent=win?'Missão cumprida!':'Fim da aula!';document.getElementById('resultText').textContent=win?`Você fez ${successes} brincadeiras e marcou ${score} pontos. A turma adorou!`:`A professora chamou você ${misses} vezes. Você marcou ${score} pontos — tente de novo com mais esconderijos!`;document.getElementById('result').classList.add('open');}
+function toggleHide(){if(!playing)return;hidden=!hidden;if(hidden&&!nearDesk()){hidden=false;say('Procure uma carteira para se esconder!');return;}say(hidden?'Escondido atrás da carteira…':'Saiu do esconderijo!');player.userData.body.scale.y=hidden?.68:1;}
+function reset(){score=combo=successes=misses=suspicion=0;hidden=performing=false;player.position.set(0,6.25,0);player.userData.body.scale.y=1;playing=true;refreshActions();document.getElementById('result').classList.remove('open');document.getElementById('startscreen').classList.add('hidden');say('Missão: faça seis brincadeiras sem ser pego!');}
+document.getElementById('play').addEventListener('click',reset);document.getElementById('again').addEventListener('click',reset);
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if([' ','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))e.preventDefault();if(e.repeat)return;if(e.key===' '||e.key.toLowerCase()==='h')toggleHide();if(e.key.toLowerCase()==='e'||e.key==='Enter')attempt();if(e.key.toLowerCase()==='q'){selected=(selected+1)%actions.length;refreshActions();}if(e.key.toLowerCase()==='r'&&!playing)reset();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('playBtn').addEventListener('pointerdown',e=>{e.preventDefault();attempt();});document.getElementById('hideBtn').addEventListener('pointerdown',e=>{e.preventDefault();toggleHide();});
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');let stickPointer=null;stick.addEventListener('pointerdown',e=>{stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e);});stick.addEventListener('pointermove',e=>{if(stickPointer===e.pointerId)moveStick(e);});function moveStick(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),scale=Math.min(1,38/(d||1));joy.x=dx*scale/38;joy.y=dy*scale/38;knob.style.transform=`translate(${joy.x*38}px,${joy.y*38}px)`;}function endStick(e){if(stickPointer===e.pointerId){stickPointer=null;joy={x:0,y:0};knob.style.transform='translate(0,0)';}}stick.addEventListener('pointerup',endStick);stick.addEventListener('pointercancel',endStick);
+
+function movePlayer(dt){if(!playing)return;let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x,iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;const mag=Math.hypot(ix,iz);if(mag>.08&&!performing){ix/=Math.max(1,mag);iz/=Math.max(1,mag);const speed=hidden?1.55:3.05;const nx=THREE.MathUtils.clamp(player.position.x+ix*speed*dt,-7.65,7.65),nz=THREE.MathUtils.clamp(player.position.z+iz*speed*dt,-7.55,7.7);let blocked=false;for(const p of deskPositions){if(Math.abs(nx-p.x)<1.07&&Math.abs(nz-p.z)<.82){blocked=true;break;}}if(!blocked){player.position.x=nx;player.position.z=nz;}player.userData.facing=Math.atan2(ix,iz);player.rotation.y=player.userData.facing;player.userData.walk=Math.min(1,(player.userData.walk||0)+dt*7);}else player.userData.walk=Math.max(0,(player.userData.walk||0)-dt*6);
+ const walk=player.userData.walk||0;player.userData.body.rotation.z=Math.sin(gameTime*11)*.08*walk;player.userData.body.position.y=.75+Math.abs(Math.sin(gameTime*11))*.06*walk+(hidden?-.18:0);}
+function animateCharacters(){for(const kid of [...students,teacher]){const u=kid.userData;u.body.rotation.z=Math.sin(gameTime*1.7+u.phase)*.025;if(u.animUntil>gameTime){if(u.anim===1){u.body.rotation.z=Math.sin(gameTime*22)*.16;}else if(u.anim===2){u.body.rotation.y=Math.sin(gameTime*13)*.3;}else{u.body.rotation.x=Math.sin(gameTime*18)*.14;}}else{u.anim=0;}}
+ const tu=teacher.userData;tu.body.rotation.y=Math.sin(gameTime*.65)*.08;}
+function updateTeacher(){const seen=detected();const red=new THREE.Color(0xef5c58),yellow=new THREE.Color(0xf0cd62);const color=yellow.clone().lerp(red,Math.min(1,suspicion/100));vision.material.color.copy(color);vision.material.opacity=.11+suspicion/100*.09;coneEdge.material.color.copy(color);document.getElementById('teacherLabel').textContent=hidden?'Você está escondido':suspicion>0?`Prof. alerta · ${Math.round(suspicion)}%`:seen?'Dentro do campo de visão':'Prof. tranquila';teacherState.classList.toggle('alert',suspicion>0||seen);}
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));}addEventListener('resize',resize);
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);gameTime+=dt;movePlayer(dt);animateCharacters();updateTeacher();renderer.render(scene,camera);}frame();refreshActions();
+})();
+</script>
+</body>
+</html>
